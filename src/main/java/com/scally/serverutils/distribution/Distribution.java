@@ -26,7 +26,7 @@ public final class Distribution {
         for (Material material : materials) {
             previous = sum;
             sum += 1D;
-            this.items.add(new DistributionItem(material, previous, sum, 1, 1));
+            this.items.add(new DistributionItem(material, previous, sum, 1, 1, null));
         }
         max = sum;
     }

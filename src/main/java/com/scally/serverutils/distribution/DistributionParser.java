@@ -51,21 +51,53 @@ public final class DistributionParser {
         String rest = materialStr;
         final int pct = rest.indexOf('%');
         if (pct >= 0) rest = rest.substring(pct + 1);
-        final int colon = rest.indexOf(':');
+        // Only the colon before any NBT block is a stack-size separator.
+        final String materialAndStack = splitMaterialAndStack(rest);
+        final int colon = materialAndStack.indexOf(':');
         if (colon < 0) return null;
-        final String spec = rest.substring(colon + 1).trim();
+        final String spec = materialAndStack.substring(colon + 1).trim();
         return spec.isEmpty() ? null : spec;
     }
 
+    /**
+     * Strips any NBT data block (starting with '[') so that colons inside NBT tags
+     * (e.g. {@code potion_contents={potion:"swiftness"}}) are not mistaken for the
+     * stack-size separator that appears between a material name and its stack size.
+     *
+     * @return the material name plus optional stack-size spec, without any NBT block
+     */
+    private static String splitMaterialAndStack(String rest) {
+        final int bracket = rest.indexOf('[');
+        return bracket < 0 ? rest : rest.substring(0, bracket);
+    }
+
+    /**
+     * Extracts the NBT data block (starting with '[') from a distribution material spec,
+     * after stripping any leading percentage.
+     *
+     * @return the NBT block including its brackets, or {@code null} if none is present
+     */
+    private static String extractNbtSpec(String materialStr) {
+        String rest = materialStr;
+        final int pct = rest.indexOf('%');
+        if (pct >= 0) rest = rest.substring(pct + 1);
+        final int bracket = rest.indexOf('[');
+        return bracket < 0 ? null : rest.substring(bracket);
+    }
+
     private static void matchAndValidateMaterials(String[] materials) {
-        final Set<Material> materialSet = new HashSet<>();
+        final Set<String> materialIdentities = new HashSet<>();
         for (String materialStr : materials) {
             final Material material = parseMaterial(materialStr);
             if (material == null)
                 throw new InvalidDistributionException(String.format("Material %s not found!", materialStr));
-            if (materialSet.contains(material))
+            final String nbtSpec = extractNbtSpec(materialStr);
+            // The same material with different NBT (e.g. potion[swiftness] vs potion[strong_swiftness])
+            // is a different distribution entry; only identical material + NBT is a duplicate.
+            final String identity = material.name() + '|' + (nbtSpec == null ? "" : nbtSpec);
+            if (materialIdentities.contains(identity))
                 throw new InvalidDistributionException(String.format("Material %s was found twice!", materialStr));
-            materialSet.add(material);
+            materialIdentities.add(identity);
         }
     }
 
@@ -73,9 +105,12 @@ public final class DistributionParser {
         String rest = materialStr;
         final int pct = rest.indexOf('%');
         if (pct >= 0) rest = rest.substring(pct + 1);
-        final int colon = rest.indexOf(':');
-        if (colon >= 0) rest = rest.substring(0, colon);
-        rest = rest.trim();
+        // Split off any NBT block first so colons inside NBT tags
+        // (e.g. potion_contents={potion:"swiftness"}) are not mistaken
+        // for the stack-size separator between a material and its stack size.
+        final String materialAndStack = splitMaterialAndStack(rest);
+        final int colon = materialAndStack.indexOf(':');
+        rest = (colon < 0 ? materialAndStack : materialAndStack.substring(0, colon)).trim();
         Material material = Material.matchMaterial(rest);
         if (material == null) {
             try {
@@ -114,9 +149,10 @@ public final class DistributionParser {
                 throw new InvalidDistributionException(String.format("Material %s not found!", materialStr));
 
             final int[] stack = parseStackSize(extractStackSpec(materialAndStack), materialStr);
+            final String nbtSpec = extractNbtSpec(materialAndStack);
 
             sum += ratio;
-            distMaterials.add(new DistributionItem(material, sum - ratio, sum, stack[0], stack[1]));
+            distMaterials.add(new DistributionItem(material, sum - ratio, sum, stack[0], stack[1], nbtSpec));
         }
         return distMaterials;
     }
