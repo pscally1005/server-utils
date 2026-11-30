@@ -8,6 +8,8 @@ import com.scally.serverutils.distribution.DistTabCompleter;
 import com.scally.serverutils.distribution.SavedDistributionStore;
 import com.scally.serverutils.fillcontainer.FillContainerCommandExecutor;
 import com.scally.serverutils.fillcontainer.FillContainersCommandExecutor;
+import com.scally.serverutils.loginstreak.LoginStreakListener;
+import com.scally.serverutils.loginstreak.LoginStreakStore;
 import com.scally.serverutils.logs.LogsCommandExecutor;
 import com.scally.serverutils.shelves.ShelvesCommandExecutor;
 import com.scally.serverutils.slabs.SlabsCommandExecutor;
@@ -18,11 +20,14 @@ import com.scally.serverutils.undo.UndoManager;
 import com.scally.serverutils.walls.WallsCommandExecutor;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.io.IOException;
+
 public final class ServerUtils extends JavaPlugin {
 
     public static final int VOLUME_LIMIT = 64 * 64 * 64;
 
     private final UndoManager undoManager = UndoManager.getInstance();
+    private LoginStreakStore loginStreakStore;
 
     @Override
     public void onEnable() {
@@ -44,10 +49,20 @@ public final class ServerUtils extends JavaPlugin {
         savedDistributionStore.load();
         this.getCommand("dist").setExecutor(new DistCommandExecutor(savedDistributionStore));
         this.getCommand("dist").setTabCompleter(new DistTabCompleter(savedDistributionStore));
+
+        this.loginStreakStore = new LoginStreakStore(getDataFolder());
+        this.loginStreakStore.load();
+        getServer().getPluginManager().registerEvents(new LoginStreakListener(this.loginStreakStore), this);
     }
 
     @Override
     public void onDisable() {
         // Plugin shutdown logic
+        if (this.loginStreakStore != null) {
+            try {
+                this.loginStreakStore.save();
+            } catch (IOException ignored) {
+            }
+        }
     }
 }
