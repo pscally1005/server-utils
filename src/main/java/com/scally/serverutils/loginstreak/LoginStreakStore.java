@@ -82,6 +82,10 @@ public final class LoginStreakStore {
         return byPlayer.get(owner);
     }
 
+    public @NotNull Map<UUID, LoginStreakData> getAll() {
+        return Map.copyOf(byPlayer);
+    }
+
     public void putOrUpdate(@NotNull UUID owner, @NotNull LoginStreakData data) {
         byPlayer.put(owner, data);
     }
