@@ -53,6 +53,10 @@ commands:
     description: Replace all types of blocks
     usage: /blocks <x1> <y1> <z1> <x2> <y2> <z2> <from-block> <to-block> | /blocks we <from-block> <to-block>
 
+  streaks:
+    description: Show the top login streak leaderboard
+    usage: /streaks
+
   dist:
     description: Save and retrieve block distribution strings
     usage: /dist list [player] | /dist get <name> | /dist get <player> <name> | /dist save <name> <distribution> | /dist update <name> <distribution> | /dist delete <name>

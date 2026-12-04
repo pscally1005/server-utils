@@ -10,6 +10,7 @@ import com.scally.serverutils.fillcontainer.FillContainerCommandExecutor;
 import com.scally.serverutils.fillcontainer.FillContainersCommandExecutor;
 import com.scally.serverutils.loginstreak.LoginStreakListener;
 import com.scally.serverutils.loginstreak.LoginStreakStore;
+import com.scally.serverutils.loginstreak.StreaksCommandExecutor;
 import com.scally.serverutils.logs.LogsCommandExecutor;
 import com.scally.serverutils.shelves.ShelvesCommandExecutor;
 import com.scally.serverutils.slabs.SlabsCommandExecutor;
@@ -53,6 +54,7 @@ public final class ServerUtils extends JavaPlugin {
         this.loginStreakStore = new LoginStreakStore(getDataFolder());
         this.loginStreakStore.load();
         getServer().getPluginManager().registerEvents(new LoginStreakListener(this.loginStreakStore), this);
+        this.getCommand("streaks").setExecutor(new StreaksCommandExecutor(this.loginStreakStore));
     }
 
     @Override
