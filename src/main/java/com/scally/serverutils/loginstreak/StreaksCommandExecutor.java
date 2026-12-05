@@ -19,8 +19,8 @@ import java.util.stream.Collectors;
  *
  * <p>Only players with a non-zero, currently active streak are included — that is,
  * {@link LoginStreakData#getStreakDays()} is greater than zero and {@link
- * LoginStreakData#getLastLoginDate()} equals today's server date (CT). Entries are ordered
- * descending by streak length.
+ * LoginStreakData#getLastLoginDate()} is today's or yesterday's server date (CT). Entries are
+ * ordered descending by streak length.
  */
 public class StreaksCommandExecutor implements CommandExecutor {
 
@@ -36,11 +36,13 @@ public class StreaksCommandExecutor implements CommandExecutor {
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command,
                              @NotNull String alias, @NotNull String[] args) {
         final LocalDate today = LocalDate.now(SERVER_TIMEZONE);
+        final LocalDate yesterday = today.minusDays(1);
 
         final List<LoginStreakData> leaderboard = store.getAll().values().stream()
                 .filter(data -> data.getStreakDays() > 0)
                 .filter(data -> data.getLastLoginDate() != null
-                        && data.getLastLoginDate().equals(today))
+                        && (data.getLastLoginDate().equals(today)
+                            || data.getLastLoginDate().equals(yesterday)))
                 .sorted((a, b) -> Integer.compare(b.getStreakDays(), a.getStreakDays()))
                 .collect(Collectors.toCollection(ArrayList::new));
 
