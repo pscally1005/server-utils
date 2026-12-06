@@ -16,7 +16,10 @@ import java.util.stream.Collectors;
 /**
  * Displays a leaderboard of the top activity points on the server via the {@code /points} command.
  *
- * <p>Entries are ordered descending by total points.
+ * <p>Entries are ordered descending by total points. Every entry behind the leader also shows
+ * how many points it trails first place by, in parentheses (e.g. {@code (-100)}), like the
+ * games-behind column in baseball standings. The deficit is always measured against first
+ * place, not against the entry above.
  */
 public class ActivityPointsCommandExecutor implements CommandExecutor {
 
@@ -41,12 +44,20 @@ public class ActivityPointsCommandExecutor implements CommandExecutor {
             return true;
         }
 
+        final int leaderPoints = leaderboard.get(0).getTotalPoints();
         int rank = 1;
         for (ActivityPointsData data : leaderboard) {
             final String name = playerName(data.getPlayerUuid());
-            sender.sendMessage(ChatColor.WHITE + String.valueOf(rank) + ". "
-                    + ChatColor.YELLOW + name + ChatColor.WHITE + " — "
-                    + data.getTotalPoints() + " points");
+            final StringBuilder line = new StringBuilder()
+                    .append(ChatColor.WHITE).append(rank).append(". ")
+                    .append(ChatColor.YELLOW).append(name)
+                    .append(ChatColor.WHITE).append(" — ")
+                    .append(data.getTotalPoints()).append(" points");
+            final int behind = leaderPoints - data.getTotalPoints();
+            if (behind > 0) {
+                line.append(ChatColor.GRAY).append(" (-").append(behind).append(')');
+            }
+            sender.sendMessage(line.toString());
             rank++;
         }
         return true;
