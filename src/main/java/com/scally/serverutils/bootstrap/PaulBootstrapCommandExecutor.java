@@ -6,7 +6,6 @@ import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.BookMeta;
 import org.jetbrains.annotations.NotNull;
@@ -89,12 +88,12 @@ public class PaulBootstrapCommandExecutor implements CommandExecutor {
         swordEnchants.put(Enchantment.SWEEPING_EDGE,3);
         sword.addEnchantments(swordEnchants);
 
-        // set armor and off hand
-        player.getInventory().setItem(EquipmentSlot.HEAD, helmet);
-        player.getInventory().setItem(EquipmentSlot.CHEST, elytra);
-        player.getInventory().setItem(EquipmentSlot.LEGS, leggings);
-        player.getInventory().setItem(EquipmentSlot.FEET, boots);
-        player.getInventory().setItem(EquipmentSlot.OFF_HAND, new ItemStack(Material.FIREWORK_ROCKET));
+        // set armor and off hand via PlayerEquipment so it appears on the player model
+        player.getEquipment().setHelmet(helmet);
+        player.getEquipment().setChestplate(elytra);
+        player.getEquipment().setLeggings(leggings);
+        player.getEquipment().setBoots(boots);
+        player.getEquipment().setItemInOffHand(new ItemStack(Material.FIREWORK_ROCKET));
 
         // set inventory slots
         player.getInventory().setItem(0, new ItemStack(Material.WOODEN_AXE));
