@@ -8,6 +8,9 @@ import com.scally.serverutils.distribution.DistTabCompleter;
 import com.scally.serverutils.distribution.SavedDistributionStore;
 import com.scally.serverutils.fillcontainer.FillContainerCommandExecutor;
 import com.scally.serverutils.fillcontainer.FillContainersCommandExecutor;
+import com.scally.serverutils.activity.ActivityPointsCommandExecutor;
+import com.scally.serverutils.activity.ActivityPointsListener;
+import com.scally.serverutils.activity.ActivityPointsStore;
 import com.scally.serverutils.loginstreak.LoginStreakListener;
 import com.scally.serverutils.loginstreak.LoginStreakStore;
 import com.scally.serverutils.loginstreak.StreaksCommandExecutor;
@@ -19,9 +22,13 @@ import com.scally.serverutils.trapdoors.TrapDoorsCommandExecutor;
 import com.scally.serverutils.undo.UndoCommandExecutor;
 import com.scally.serverutils.undo.UndoManager;
 import com.scally.serverutils.walls.WallsCommandExecutor;
+import org.jetbrains.annotations.NotNull;
+import org.bukkit.command.CommandExecutor;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.util.logging.Level;
 
 public final class ServerUtils extends JavaPlugin {
 
@@ -29,32 +36,53 @@ public final class ServerUtils extends JavaPlugin {
 
     private final UndoManager undoManager = UndoManager.getInstance();
     private LoginStreakStore loginStreakStore;
+    private ActivityPointsStore activityPointsStore;
 
     @Override
     public void onEnable() {
         // Plugin startup logic
-        this.getCommand("bootstrap").setExecutor(new BootstrapCommandExecutor());
-        this.getCommand("paul").setExecutor(new PaulBootstrapCommandExecutor());
-        this.getCommand("slabs").setExecutor(new SlabsCommandExecutor(undoManager));
-        this.getCommand("stairs").setExecutor(new StairsCommandExecutor(undoManager));
-        this.getCommand("shelves").setExecutor(new ShelvesCommandExecutor(undoManager));
-        this.getCommand("fill-container").setExecutor(new FillContainerCommandExecutor());
-        this.getCommand("fill-containers").setExecutor(new FillContainersCommandExecutor());
-        this.getCommand("s-undo").setExecutor(new UndoCommandExecutor(undoManager));
-        this.getCommand("trapdoors").setExecutor(new TrapDoorsCommandExecutor(undoManager));
-        this.getCommand("walls").setExecutor(new WallsCommandExecutor(undoManager));
-        this.getCommand("blocks").setExecutor(new BlocksCommandExecutor(undoManager));
-        this.getCommand("logs").setExecutor(new LogsCommandExecutor(undoManager));
+        registerCommand("bootstrap", new BootstrapCommandExecutor());
+        registerCommand("paul", new PaulBootstrapCommandExecutor());
+        registerCommand("slabs", new SlabsCommandExecutor(undoManager));
+        registerCommand("stairs", new StairsCommandExecutor(undoManager));
+        registerCommand("shelves", new ShelvesCommandExecutor(undoManager));
+        registerCommand("fill-container", new FillContainerCommandExecutor());
+        registerCommand("fill-containers", new FillContainersCommandExecutor());
+        registerCommand("s-undo", new UndoCommandExecutor(undoManager));
+        registerCommand("trapdoors", new TrapDoorsCommandExecutor(undoManager));
+        registerCommand("walls", new WallsCommandExecutor(undoManager));
+        registerCommand("blocks", new BlocksCommandExecutor(undoManager));
+        registerCommand("logs", new LogsCommandExecutor(undoManager));
 
         final SavedDistributionStore savedDistributionStore = new SavedDistributionStore(getDataFolder());
         savedDistributionStore.load();
-        this.getCommand("dist").setExecutor(new DistCommandExecutor(savedDistributionStore));
-        this.getCommand("dist").setTabCompleter(new DistTabCompleter(savedDistributionStore));
+        registerCommand("dist", new DistCommandExecutor(savedDistributionStore));
+        getCommand("dist").setTabCompleter(new DistTabCompleter(savedDistributionStore));
 
         this.loginStreakStore = new LoginStreakStore(getDataFolder());
         this.loginStreakStore.load();
         getServer().getPluginManager().registerEvents(new LoginStreakListener(this.loginStreakStore), this);
-        this.getCommand("streaks").setExecutor(new StreaksCommandExecutor(this.loginStreakStore));
+        registerCommand("streaks", new StreaksCommandExecutor(this.loginStreakStore));
+
+        this.activityPointsStore = new ActivityPointsStore(getDataFolder());
+        this.activityPointsStore.load();
+        getServer().getPluginManager().registerEvents(new ActivityPointsListener(this.activityPointsStore), this);
+        registerCommand("points", new ActivityPointsCommandExecutor(this.activityPointsStore));
+    }
+
+    /**
+     * Registers a command executor, logging a warning if the command is not declared in {@code plugin.yml}.
+     *
+     * <p>This guards against {@code NullPointerException} from {@link #getCommand(String)} returning
+     * null when a command is missing from the plugin descriptor.
+     */
+    private void registerCommand(@NotNull String name, @NotNull CommandExecutor executor) {
+        final PluginCommand command = getCommand(name);
+        if (command == null) {
+            getLogger().log(Level.WARNING, "Command '{0}' is not declared in plugin.yml — skipping registration", name);
+            return;
+        }
+        command.setExecutor(executor);
     }
 
     @Override
@@ -63,6 +91,12 @@ public final class ServerUtils extends JavaPlugin {
         if (this.loginStreakStore != null) {
             try {
                 this.loginStreakStore.save();
+            } catch (IOException ignored) {
+            }
+        }
+        if (this.activityPointsStore != null) {
+            try {
+                this.activityPointsStore.save();
             } catch (IOException ignored) {
             }
         }
