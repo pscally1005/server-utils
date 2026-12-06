@@ -239,4 +239,55 @@ class FillContainersCommandExecutorTest {
         final String[] args = new String[]{"chest", "1", "2"};
         assertEquals(List.of("2", "2 3"), fillContainersCommandExecutor.onTabComplete(player, command, "test", args));
     }
+
+    @Test
+    void onCommand_weForm_invalidSender() {
+        final String[] args = new String[]{"we", "chest", "cobblestone"};
+        final BlockCommandSender blockSender = Mockito.mock(BlockCommandSender.class);
+
+        final boolean result = fillContainersCommandExecutor.onCommand(blockSender, command, "fill-containers", args);
+        assertFalse(result);
+    }
+
+    @Test
+    void onCommand_weForm_worldEditNotInstalled() {
+        final String[] args = new String[]{"we", "chest", "cobblestone"};
+
+        final boolean result = fillContainersCommandExecutor.onCommand(player, command, "fill-containers", args);
+        assertFalse(result);
+    }
+
+    @Test
+    void onCommand_invalidArgsNotWE() {
+        final String[] args = new String[]{"chest", "0", "0", "0", "1", "0", "0"};
+        final boolean result = fillContainersCommandExecutor.onCommand(player, command, "fill-containers", args);
+        assertFalse(result);
+    }
+
+    @Test
+    void onTabComplete_suggestsWeKeyword() {
+        final List<String> result = fillContainersCommandExecutor.onTabComplete(player, command, "test", new String[]{});
+        assertTrue(result.contains("we"));
+    }
+
+    @Test
+    void onTabComplete_suggestsWeKeywordWithPrefix() {
+        final List<String> result = fillContainersCommandExecutor.onTabComplete(player, command, "test", new String[]{"w"});
+        assertTrue(result.contains("we"));
+    }
+
+    @Test
+    void onTabComplete_weSuggestsBlockTypes() {
+        final List<String> result = fillContainersCommandExecutor.onTabComplete(player, command, "test",
+                new String[]{"we", "ch"});
+        assertTrue(result.contains("chest"));
+        assertTrue(result.contains("cherry_shelf"));
+    }
+
+    @Test
+    void onTabComplete_weBlockSuggestsDistributionMaterials() {
+        final List<String> result = fillContainersCommandExecutor.onTabComplete(player, command, "test",
+                new String[]{"we", "chest", "co"});
+        assertTrue(result.contains("cobblestone"));
+    }
 }
