@@ -8,6 +8,9 @@ import com.scally.serverutils.distribution.DistTabCompleter;
 import com.scally.serverutils.distribution.SavedDistributionStore;
 import com.scally.serverutils.fillcontainer.FillContainerCommandExecutor;
 import com.scally.serverutils.fillcontainer.FillContainersCommandExecutor;
+import com.scally.serverutils.activity.ActivityPointsCommandExecutor;
+import com.scally.serverutils.activity.ActivityPointsListener;
+import com.scally.serverutils.activity.ActivityPointsStore;
 import com.scally.serverutils.loginstreak.LoginStreakListener;
 import com.scally.serverutils.loginstreak.LoginStreakStore;
 import com.scally.serverutils.loginstreak.StreaksCommandExecutor;
@@ -29,6 +32,7 @@ public final class ServerUtils extends JavaPlugin {
 
     private final UndoManager undoManager = UndoManager.getInstance();
     private LoginStreakStore loginStreakStore;
+    private ActivityPointsStore activityPointsStore;
 
     @Override
     public void onEnable() {
@@ -55,6 +59,11 @@ public final class ServerUtils extends JavaPlugin {
         this.loginStreakStore.load();
         getServer().getPluginManager().registerEvents(new LoginStreakListener(this.loginStreakStore), this);
         this.getCommand("streaks").setExecutor(new StreaksCommandExecutor(this.loginStreakStore));
+
+        this.activityPointsStore = new ActivityPointsStore(getDataFolder());
+        this.activityPointsStore.load();
+        getServer().getPluginManager().registerEvents(new ActivityPointsListener(this.activityPointsStore), this);
+        this.getCommand("points").setExecutor(new ActivityPointsCommandExecutor(this.activityPointsStore));
     }
 
     @Override
@@ -63,6 +72,12 @@ public final class ServerUtils extends JavaPlugin {
         if (this.loginStreakStore != null) {
             try {
                 this.loginStreakStore.save();
+            } catch (IOException ignored) {
+            }
+        }
+        if (this.activityPointsStore != null) {
+            try {
+                this.activityPointsStore.save();
             } catch (IOException ignored) {
             }
         }
