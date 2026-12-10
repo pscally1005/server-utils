@@ -16,8 +16,8 @@ import java.util.UUID;
 /**
  * Persists per-player activity points under the plugin data folder in {@code activity-points.yml}.
  *
- * <p>Modeled on the existing {@link com.scally.serverutils.loginstreak.LoginStreakStore}. Data is
- * kept in an in-memory cache and flushed to disk on every mutation (and again on plugin shutdown) so
+ * <p>Data is kept in an in-memory cache and flushed to disk on every mutation (and again on plugin
+ * shutdown) so
  * that points survive server restarts.
  */
 public final class ActivityPointsStore {

@@ -20,7 +20,7 @@ class ServerUtilsCommandRegistrationTest {
     private static final String[] EXPECTED_COMMANDS = {
             "bootstrap", "paul", "slabs", "stairs", "shelves",
             "fill-container", "fill-containers", "s-undo", "trapdoors",
-            "walls", "blocks", "logs", "dist", "streaks", "points"
+            "walls", "blocks", "logs", "dist", "points"
     };
 
     @Test

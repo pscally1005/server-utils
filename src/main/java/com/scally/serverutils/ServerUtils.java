@@ -11,9 +11,6 @@ import com.scally.serverutils.fillcontainer.FillContainersCommandExecutor;
 import com.scally.serverutils.activity.ActivityPointsCommandExecutor;
 import com.scally.serverutils.activity.ActivityPointsListener;
 import com.scally.serverutils.activity.ActivityPointsStore;
-import com.scally.serverutils.loginstreak.LoginStreakListener;
-import com.scally.serverutils.loginstreak.LoginStreakStore;
-import com.scally.serverutils.loginstreak.StreaksCommandExecutor;
 import com.scally.serverutils.logs.LogsCommandExecutor;
 import com.scally.serverutils.shelves.ShelvesCommandExecutor;
 import com.scally.serverutils.slabs.SlabsCommandExecutor;
@@ -35,7 +32,6 @@ public final class ServerUtils extends JavaPlugin {
     public static final int VOLUME_LIMIT = 64 * 64 * 64;
 
     private final UndoManager undoManager = UndoManager.getInstance();
-    private LoginStreakStore loginStreakStore;
     private ActivityPointsStore activityPointsStore;
 
     @Override
@@ -58,11 +54,6 @@ public final class ServerUtils extends JavaPlugin {
         savedDistributionStore.load();
         registerCommand("dist", new DistCommandExecutor(savedDistributionStore));
         getCommand("dist").setTabCompleter(new DistTabCompleter(savedDistributionStore));
-
-        this.loginStreakStore = new LoginStreakStore(getDataFolder());
-        this.loginStreakStore.load();
-        getServer().getPluginManager().registerEvents(new LoginStreakListener(this.loginStreakStore), this);
-        registerCommand("streaks", new StreaksCommandExecutor(this.loginStreakStore));
 
         this.activityPointsStore = new ActivityPointsStore(getDataFolder());
         this.activityPointsStore.load();
@@ -88,12 +79,6 @@ public final class ServerUtils extends JavaPlugin {
     @Override
     public void onDisable() {
         // Plugin shutdown logic
-        if (this.loginStreakStore != null) {
-            try {
-                this.loginStreakStore.save();
-            } catch (IOException ignored) {
-            }
-        }
         if (this.activityPointsStore != null) {
             try {
                 this.activityPointsStore.save();
