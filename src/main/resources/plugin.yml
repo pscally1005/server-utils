@@ -53,10 +53,6 @@ commands:
     description: Replace all types of blocks
     usage: /blocks <x1> <y1> <z1> <x2> <y2> <z2> <from-block> <to-block> | /blocks we <from-block> <to-block>
 
-  streaks:
-    description: Show the top login streak leaderboard
-    usage: /streaks
-
   points:
     description: Show the top activity points leaderboard
     usage: /points
