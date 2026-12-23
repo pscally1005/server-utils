@@ -8,21 +8,22 @@ import java.util.UUID;
  * Holds the activity points state for a single player.
  *
  * <p>Players are keyed by {@link UUID} rather than username so that points history survives a name
- * change. {@link #totalPoints} is the lifetime total and {@link #pointsToday} is the number of
- * points earned on {@link #pointsDate} (the server calendar date those points were earned on).
+ * change. {@link #monthlyPoints} is the total for the current monthly period (reset at each
+ * rollover by {@link ActivityPointsStore}) and {@link #pointsToday} is the number of points
+ * earned on {@link #pointsDate} (the server calendar date those points were earned on).
  */
 public final class ActivityPointsData {
 
     public static final int DAILY_CAP = 1000;
 
     private final UUID playerUuid;
-    private int totalPoints;
+    private int monthlyPoints;
     private int pointsToday;
     private LocalDate pointsDate;
 
-    public ActivityPointsData(UUID playerUuid, int totalPoints, int pointsToday, LocalDate pointsDate) {
+    public ActivityPointsData(UUID playerUuid, int monthlyPoints, int pointsToday, LocalDate pointsDate) {
         this.playerUuid = Objects.requireNonNull(playerUuid, "playerUuid");
-        this.totalPoints = totalPoints;
+        this.monthlyPoints = monthlyPoints;
         this.pointsToday = pointsToday;
         this.pointsDate = pointsDate;
     }
@@ -31,8 +32,13 @@ public final class ActivityPointsData {
         return playerUuid;
     }
 
-    public int getTotalPoints() {
-        return totalPoints;
+    public int getMonthlyPoints() {
+        return monthlyPoints;
+    }
+
+    /** Resets the monthly total to zero; called by the store when a new month begins. */
+    public void resetMonthlyPoints() {
+        monthlyPoints = 0;
     }
 
     public int getPointsToday() {
@@ -59,7 +65,7 @@ public final class ActivityPointsData {
         final int roomLeft = DAILY_CAP - pointsToday;
         final int awarded = Math.min(points, Math.max(roomLeft, 0));
         pointsToday += awarded;
-        totalPoints += awarded;
+        monthlyPoints += awarded;
         return awarded;
     }
 
@@ -72,7 +78,7 @@ public final class ActivityPointsData {
             return false;
         }
         ActivityPointsData that = (ActivityPointsData) o;
-        return totalPoints == that.totalPoints
+        return monthlyPoints == that.monthlyPoints
                 && pointsToday == that.pointsToday
                 && playerUuid.equals(that.playerUuid)
                 && Objects.equals(pointsDate, that.pointsDate);
@@ -80,14 +86,14 @@ public final class ActivityPointsData {
 
     @Override
     public int hashCode() {
-        return Objects.hash(playerUuid, totalPoints, pointsToday, pointsDate);
+        return Objects.hash(playerUuid, monthlyPoints, pointsToday, pointsDate);
     }
 
     @Override
     public String toString() {
         return "ActivityPointsData{"
                 + "playerUuid=" + playerUuid
-                + ", totalPoints=" + totalPoints
+                + ", monthlyPoints=" + monthlyPoints
                 + ", pointsToday=" + pointsToday
                 + ", pointsDate=" + pointsDate
                 + '}';
