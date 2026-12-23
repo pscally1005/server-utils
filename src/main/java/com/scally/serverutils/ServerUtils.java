@@ -25,6 +25,8 @@ import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.logging.Level;
 
 public final class ServerUtils extends JavaPlugin {
@@ -57,6 +59,13 @@ public final class ServerUtils extends JavaPlugin {
 
         this.activityPointsStore = new ActivityPointsStore(getDataFolder());
         this.activityPointsStore.load();
+        if (this.activityPointsStore.rolloverIfNeeded(YearMonth.now(ZoneId.of("America/Chicago")))) {
+            try {
+                this.activityPointsStore.save();
+            } catch (IOException e) {
+                getLogger().warning("Failed to persist activity points rollover: " + e.getMessage());
+            }
+        }
         getServer().getPluginManager().registerEvents(new ActivityPointsListener(this.activityPointsStore), this);
         registerCommand("points", new ActivityPointsCommandExecutor(this.activityPointsStore));
     }

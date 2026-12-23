@@ -43,7 +43,7 @@ class ActivityPointsListenerTest {
         listener.onPlayerCommand(event);
 
         final ActivityPointsData data = store.get(STEVE_UUID);
-        assertEquals(1, data.getTotalPoints());
+        assertEquals(1, data.getMonthlyPoints());
         assertEquals(1, data.getPointsToday());
     }
 
@@ -69,7 +69,7 @@ class ActivityPointsListenerTest {
         listener.onPlayerCommand(event2);
 
         final ActivityPointsData data = store.get(STEVE_UUID);
-        assertEquals(2, data.getTotalPoints());
+        assertEquals(2, data.getMonthlyPoints());
         assertEquals(2, data.getPointsToday());
     }
 
@@ -93,7 +93,7 @@ class ActivityPointsListenerTest {
         listener.onBlockPlace(event);
 
         final ActivityPointsData data = store.get(STEVE_UUID);
-        assertEquals(1, data.getTotalPoints());
+        assertEquals(1, data.getMonthlyPoints());
         assertEquals(1, data.getPointsToday());
     }
 
@@ -117,7 +117,7 @@ class ActivityPointsListenerTest {
 
         final ActivityPointsData data = store.get(STEVE_UUID);
         assertEquals(ActivityPointsData.DAILY_CAP, data.getPointsToday());
-        assertEquals(ActivityPointsData.DAILY_CAP, data.getTotalPoints());
+        assertEquals(ActivityPointsData.DAILY_CAP, data.getMonthlyPoints());
     }
 
     @Test
@@ -148,7 +148,7 @@ class ActivityPointsListenerTest {
         listener2.onPlayerCommand(event);
 
         final ActivityPointsData data = store.get(STEVE_UUID);
-        assertEquals(ActivityPointsData.DAILY_CAP + 1, data.getTotalPoints());
+        assertEquals(ActivityPointsData.DAILY_CAP + 1, data.getMonthlyPoints());
         assertEquals(1, data.getPointsToday());
         assertEquals(LocalDate.of(2026, 11, 30), data.getPointsDate());
     }

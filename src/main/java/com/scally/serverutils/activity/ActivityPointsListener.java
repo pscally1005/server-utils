@@ -10,6 +10,7 @@ import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.UUID;
 
@@ -67,6 +68,8 @@ public class ActivityPointsListener implements Listener {
 
     private void awardPoints(UUID uuid, String playerName, int points, String reason) {
         final LocalDate today = LocalDate.now(clock);
+        // Lazy monthly rollover: close out the previous month before awarding into the new one.
+        store.rolloverIfNeeded(YearMonth.from(today));
         final ActivityPointsData existing = store.get(uuid);
         final ActivityPointsData data;
         if (existing == null) {
