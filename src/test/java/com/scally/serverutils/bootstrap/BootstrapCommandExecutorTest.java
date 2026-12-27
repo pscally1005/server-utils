@@ -40,9 +40,13 @@ public class BootstrapCommandExecutorTest {
     public void bootstrap_equipsElytraAndFireworkRocket() {
         assertTrue(executor.onCommand(player, command, "bootstrap", new String[0]));
 
-        // Armor and offhand are equipped via PlayerEquipment, so they appear on the player model.
+        // Equipment is written through indexed inventory slots so Paper sends
+        // the owning client slot updates. Assert both the equipment view and
+        // the underlying inventory slots.
         assertEquals(Material.ELYTRA, player.getEquipment().getChestplate().getType());
         assertEquals(Material.FIREWORK_ROCKET, player.getEquipment().getItemInOffHand().getType());
+        assertEquals(Material.ELYTRA, player.getInventory().getItem(PlayerInventorySlots.CHESTPLATE).getType());
+        assertEquals(Material.FIREWORK_ROCKET, player.getInventory().getItem(PlayerInventorySlots.OFF_HAND).getType());
 
         // Hotbar items are placed in the inventory as before.
         assertEquals(Material.DEBUG_STICK, player.getInventory().getItem(0).getType());
