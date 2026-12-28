@@ -52,4 +52,22 @@ public class BootstrapCommandExecutorTest {
         assertEquals(Material.DEBUG_STICK, player.getInventory().getItem(0).getType());
         assertEquals(Material.WOODEN_AXE, player.getInventory().getItem(1).getType());
     }
+
+    @Test
+    public void bootstrap_repeatedRunsKeepElytraAndFireworkRocket() {
+        // Regression test for the alternating symptom: starting from an
+        // already-equipped state, every run must end equipped, not toggle
+        // the elytra/rocket off on alternate runs.
+        for (int run = 0; run < 3; run++) {
+            assertTrue(executor.onCommand(player, command, "bootstrap", new String[0]));
+            assertEquals(Material.ELYTRA,
+                    player.getInventory().getItem(PlayerInventorySlots.CHESTPLATE).getType(),
+                    "elytra missing after run " + (run + 1));
+            assertEquals(Material.FIREWORK_ROCKET,
+                    player.getInventory().getItem(PlayerInventorySlots.OFF_HAND).getType(),
+                    "firework rocket missing after run " + (run + 1));
+            assertEquals(Material.ELYTRA, player.getEquipment().getChestplate().getType());
+            assertEquals(Material.FIREWORK_ROCKET, player.getEquipment().getItemInOffHand().getType());
+        }
+    }
 }

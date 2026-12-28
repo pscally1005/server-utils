@@ -28,6 +28,11 @@ public class BootstrapCommandExecutor implements CommandExecutor {
         player.getInventory().setItem(0, new ItemStack(Material.DEBUG_STICK));
         player.getInventory().setItem(1, new ItemStack(Material.WOODEN_AXE));
 
+        // Force a full inventory resync. Without this, Paper's equipment-slot
+        // handling can leave the client showing the pre-clear state on
+        // alternating /bootstrap runs even though the server state is correct.
+        player.updateInventory();
+
         return true;
     }
 }

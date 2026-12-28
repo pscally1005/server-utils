@@ -48,4 +48,21 @@ public class PaulBootstrapCommandExecutorTest {
         assertEquals(Material.NETHERITE_BOOTS, player.getInventory().getItem(PlayerInventorySlots.BOOTS).getType());
         assertEquals(Material.FIREWORK_ROCKET, player.getInventory().getItem(PlayerInventorySlots.OFF_HAND).getType());
     }
+
+    @Test
+    public void paul_repeatedRunsKeepEquipment() {
+        for (int run = 0; run < 2; run++) {
+            assertTrue(executor.onCommand(player, command, "paul", new String[0]));
+            assertEquals(Material.NETHERITE_HELMET,
+                    player.getInventory().getItem(PlayerInventorySlots.HELMET).getType());
+            assertEquals(Material.ELYTRA,
+                    player.getInventory().getItem(PlayerInventorySlots.CHESTPLATE).getType());
+            assertEquals(Material.NETHERITE_LEGGINGS,
+                    player.getInventory().getItem(PlayerInventorySlots.LEGGINGS).getType());
+            assertEquals(Material.NETHERITE_BOOTS,
+                    player.getInventory().getItem(PlayerInventorySlots.BOOTS).getType());
+            assertEquals(Material.FIREWORK_ROCKET,
+                    player.getInventory().getItem(PlayerInventorySlots.OFF_HAND).getType());
+        }
+    }
 }

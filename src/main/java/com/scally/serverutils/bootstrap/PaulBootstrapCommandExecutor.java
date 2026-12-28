@@ -100,6 +100,9 @@ public class PaulBootstrapCommandExecutor implements CommandExecutor {
         player.getInventory().setItem(5, new ItemStack(Material.GLOW_ITEM_FRAME));
         player.getInventory().setItem(6, sword);
 
+        // Force a full inventory resync; see BootstrapCommandExecutor.
+        player.updateInventory();
+
         return true;
     }
 }
