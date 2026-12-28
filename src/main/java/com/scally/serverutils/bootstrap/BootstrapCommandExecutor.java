@@ -19,17 +19,19 @@ public class BootstrapCommandExecutor implements CommandExecutor {
         }
 
         player.getInventory().clear();
-        player.getEquipment().setChestplate(null);
-        player.getEquipment().setItemInOffHand(null);
 
-        // Equip armor via PlayerEquipment so it appears on the player model.
-        // Inventory.setItem(EquipmentSlot, ...) only moves the item into the
-        // inventory's armor slot view and does not reliably equip it.
-        player.getEquipment().setChestplate(new ItemStack(Material.ELYTRA));
-        player.getEquipment().setItemInOffHand(new ItemStack(Material.FIREWORK_ROCKET));
+        // Write equipment through indexed inventory slots so Paper sends the
+        // client slot updates; see PlayerInventorySlots.
+        player.getInventory().setItem(PlayerInventorySlots.CHESTPLATE, new ItemStack(Material.ELYTRA));
+        player.getInventory().setItem(PlayerInventorySlots.OFF_HAND, new ItemStack(Material.FIREWORK_ROCKET));
 
         player.getInventory().setItem(0, new ItemStack(Material.DEBUG_STICK));
         player.getInventory().setItem(1, new ItemStack(Material.WOODEN_AXE));
+
+        // Force a full inventory resync. Without this, Paper's equipment-slot
+        // handling can leave the client showing the pre-clear state on
+        // alternating /bootstrap runs even though the server state is correct.
+        player.updateInventory();
 
         return true;
     }

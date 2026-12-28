@@ -24,11 +24,6 @@ public class PaulBootstrapCommandExecutor implements CommandExecutor {
 
         // clear inventory, armor, and offhand
         player.getInventory().clear();
-        player.getEquipment().setHelmet(null);
-        player.getEquipment().setChestplate(null);
-        player.getEquipment().setLeggings(null);
-        player.getEquipment().setBoots(null);
-        player.getEquipment().setItemInOffHand(null);
 
         // init helmet with mending, unbreaking, protection, thorns, aqua affinity, and respiration
         ItemStack helmet = new ItemStack(Material.NETHERITE_HELMET);
@@ -88,12 +83,13 @@ public class PaulBootstrapCommandExecutor implements CommandExecutor {
         swordEnchants.put(Enchantment.SWEEPING_EDGE,3);
         sword.addEnchantments(swordEnchants);
 
-        // set armor and off hand via PlayerEquipment so it appears on the player model
-        player.getEquipment().setHelmet(helmet);
-        player.getEquipment().setChestplate(elytra);
-        player.getEquipment().setLeggings(leggings);
-        player.getEquipment().setBoots(boots);
-        player.getEquipment().setItemInOffHand(new ItemStack(Material.FIREWORK_ROCKET));
+        // Write equipment through indexed inventory slots so Paper sends the
+        // client slot updates; see PlayerInventorySlots.
+        player.getInventory().setItem(PlayerInventorySlots.HELMET, helmet);
+        player.getInventory().setItem(PlayerInventorySlots.CHESTPLATE, elytra);
+        player.getInventory().setItem(PlayerInventorySlots.LEGGINGS, leggings);
+        player.getInventory().setItem(PlayerInventorySlots.BOOTS, boots);
+        player.getInventory().setItem(PlayerInventorySlots.OFF_HAND, new ItemStack(Material.FIREWORK_ROCKET));
 
         // set inventory slots
         player.getInventory().setItem(0, new ItemStack(Material.WOODEN_AXE));
@@ -103,6 +99,9 @@ public class PaulBootstrapCommandExecutor implements CommandExecutor {
         player.getInventory().setItem(4, new ItemStack(Material.ITEM_FRAME));
         player.getInventory().setItem(5, new ItemStack(Material.GLOW_ITEM_FRAME));
         player.getInventory().setItem(6, sword);
+
+        // Force a full inventory resync; see BootstrapCommandExecutor.
+        player.updateInventory();
 
         return true;
     }
