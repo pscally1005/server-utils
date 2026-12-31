@@ -19,6 +19,8 @@ import com.scally.serverutils.trapdoors.TrapDoorsCommandExecutor;
 import com.scally.serverutils.undo.UndoCommandExecutor;
 import com.scally.serverutils.undo.UndoManager;
 import com.scally.serverutils.walls.WallsCommandExecutor;
+import com.scally.serverutils.worldedit.SavedDistributionPatternParser;
+import com.scally.serverutils.worldedit.WorldEditCoordinates;
 import org.jetbrains.annotations.NotNull;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.PluginCommand;
@@ -56,6 +58,10 @@ public final class ServerUtils extends JavaPlugin {
         savedDistributionStore.load();
         registerCommand("dist", new DistCommandExecutor(savedDistributionStore));
         getCommand("dist").setTabCompleter(new DistTabCompleter(savedDistributionStore));
+        if (WorldEditCoordinates.isWorldEditEnabled()) {
+            // Lets WorldEdit patterns reference saved distributions, e.g. //replace dirt_path @town_path.
+            SavedDistributionPatternParser.register(savedDistributionStore);
+        }
 
         this.activityPointsStore = new ActivityPointsStore(getDataFolder());
         this.activityPointsStore.load();
