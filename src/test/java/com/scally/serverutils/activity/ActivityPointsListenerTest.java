@@ -1,9 +1,20 @@
 package com.scally.serverutils.activity;
 
 import org.bukkit.block.Block;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Hanging;
 import org.bukkit.entity.Player;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.entity.EntityPlaceEvent;
+import org.bukkit.event.hanging.HangingPlaceEvent;
+import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.util.Vector;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -13,6 +24,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.mock;
@@ -151,5 +163,137 @@ class ActivityPointsListenerTest {
         assertEquals(ActivityPointsData.DAILY_CAP + 1, data.getMonthlyPoints());
         assertEquals(1, data.getPointsToday());
         assertEquals(LocalDate.of(2026, 11, 30), data.getPointsDate());
+    }
+
+    private Player mockPlayer() {
+        final Player player = mock(Player.class);
+        when(player.getUniqueId()).thenReturn(STEVE_UUID);
+        when(player.getName()).thenReturn("Steve");
+        return player;
+    }
+
+    private ActivityPointsListener listenerAtTick(ActivityPointsStore store, AtomicInteger tick) {
+        return new ActivityPointsListener(store,
+                Clock.fixed(Instant.parse("2026-11-29T12:00:00Z"), CT), tick::get);
+    }
+
+    @Test
+    void entityPlaced_awardsTwoPoints() throws Exception {
+        final ActivityPointsStore store = new ActivityPointsStore(tempDir.toFile());
+        final ActivityPointsListener listener = listenerAtTick(store, new AtomicInteger(100));
+        final Player player = mockPlayer();
+
+        final Entity entity = mock(Entity.class);
+        when(entity.getType()).thenReturn(EntityType.ARMOR_STAND);
+        final EntityPlaceEvent event = mock(EntityPlaceEvent.class);
+        when(event.getPlayer()).thenReturn(player);
+        when(event.getEntity()).thenReturn(entity);
+
+        listener.onEntityPlace(event);
+
+        assertEquals(2, store.get(STEVE_UUID).getMonthlyPoints());
+        assertEquals(2, store.get(STEVE_UUID).getPointsToday());
+    }
+
+    @Test
+    void hangingEntityPlaced_awardsTwoPoints() throws Exception {
+        final ActivityPointsStore store = new ActivityPointsStore(tempDir.toFile());
+        final ActivityPointsListener listener = listenerAtTick(store, new AtomicInteger(100));
+        final Player player = mockPlayer();
+
+        final Hanging hanging = mock(Hanging.class);
+        when(hanging.getType()).thenReturn(EntityType.ITEM_FRAME);
+        final HangingPlaceEvent event = mock(HangingPlaceEvent.class);
+        when(event.getPlayer()).thenReturn(player);
+        when(event.getEntity()).thenReturn(hanging);
+
+        listener.onHangingPlace(event);
+
+        assertEquals(2, store.get(STEVE_UUID).getMonthlyPoints());
+    }
+
+    @Test
+    void entityManipulated_awardsTwoPoints() throws Exception {
+        final ActivityPointsStore store = new ActivityPointsStore(tempDir.toFile());
+        final ActivityPointsListener listener = listenerAtTick(store, new AtomicInteger(100));
+        final Player player = mockPlayer();
+
+        final Entity frame = mock(Entity.class);
+        when(frame.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(frame.getType()).thenReturn(EntityType.ITEM_FRAME);
+        final PlayerInteractEntityEvent event =
+                new PlayerInteractEntityEvent(player, frame, EquipmentSlot.HAND);
+
+        listener.onPlayerInteractEntity(event);
+
+        assertEquals(2, store.get(STEVE_UUID).getMonthlyPoints());
+    }
+
+    @Test
+    void oneClickFiringMultipleInteractEvents_awardsTwoPointsTotal() throws Exception {
+        final ActivityPointsStore store = new ActivityPointsStore(tempDir.toFile());
+        final AtomicInteger tick = new AtomicInteger(100);
+        final ActivityPointsListener listener = listenerAtTick(store, tick);
+        final Player player = mockPlayer();
+
+        final ArmorStand stand = mock(ArmorStand.class);
+        when(stand.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(stand.getType()).thenReturn(EntityType.ARMOR_STAND);
+
+        // One physical click on an armor stand, as Bukkit reports it: the
+        // AtEntity event, the plain InteractEntity event, and the
+        // ArmorStandManipulate event, all in the same tick.
+        listener.onPlayerInteractEntity(new PlayerInteractAtEntityEvent(
+                player, stand, new Vector(0, 1, 0), EquipmentSlot.HAND));
+        listener.onPlayerInteractEntity(new PlayerInteractEntityEvent(
+                player, stand, EquipmentSlot.HAND));
+        listener.onPlayerInteractEntity(new PlayerArmorStandManipulateEvent(
+                player, stand, null, null, EquipmentSlot.HEAD, EquipmentSlot.HAND));
+
+        assertEquals(2, store.get(STEVE_UUID).getMonthlyPoints());
+
+        // A second click next tick is a new action and counts again.
+        tick.incrementAndGet();
+        listener.onPlayerInteractEntity(new PlayerInteractEntityEvent(
+                player, stand, EquipmentSlot.HAND));
+        assertEquals(4, store.get(STEVE_UUID).getMonthlyPoints());
+    }
+
+    @Test
+    void cancelledInteract_stillAwardsPoint_armorPoserGuiOpen() throws Exception {
+        final ActivityPointsStore store = new ActivityPointsStore(tempDir.toFile());
+        final ActivityPointsListener listener = listenerAtTick(store, new AtomicInteger(100));
+        final Player player = mockPlayer();
+
+        final ArmorStand stand = mock(ArmorStand.class);
+        when(stand.getUniqueId()).thenReturn(UUID.randomUUID());
+        when(stand.getType()).thenReturn(EntityType.ARMOR_STAND);
+
+        // Armor Poser cancels this event at HIGHEST when opening its GUI;
+        // the handler must not ignore cancelled events.
+        final PlayerInteractAtEntityEvent event = new PlayerInteractAtEntityEvent(
+                player, stand, new Vector(0, 1, 0), EquipmentSlot.HAND);
+        event.setCancelled(true);
+
+        listener.onPlayerInteractEntity(event);
+
+        assertEquals(2, store.get(STEVE_UUID).getMonthlyPoints());
+    }
+
+    @Test
+    void manipulatingDifferentEntitiesSameTick_awardsEach() throws Exception {
+        final ActivityPointsStore store = new ActivityPointsStore(tempDir.toFile());
+        final ActivityPointsListener listener = listenerAtTick(store, new AtomicInteger(100));
+        final Player player = mockPlayer();
+
+        for (int i = 0; i < 3; i++) {
+            final Entity frame = mock(Entity.class);
+            when(frame.getUniqueId()).thenReturn(UUID.randomUUID());
+            when(frame.getType()).thenReturn(EntityType.ITEM_FRAME);
+            listener.onPlayerInteractEntity(new PlayerInteractEntityEvent(
+                    player, frame, EquipmentSlot.HAND));
+        }
+
+        assertEquals(6, store.get(STEVE_UUID).getMonthlyPoints());
     }
 }
