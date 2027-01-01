@@ -48,7 +48,60 @@ if ! curl --version | head -n 1 >/dev/null || ! curl --version | grep -qw sftp; 
 fi
 
 JAR_NAME="$(basename "$JAR_PATH")"
+
+# Normalize the connection settings before building the URL. The old
+# sftp-upload-action accepted these secrets in looser forms than a curl URL
+# does (curl fails with error 3, "URL using bad/illegal format", on e.g. a
+# host that already carries a scheme or port, or stray whitespace/CR from
+# how the secret was pasted). Accept: optional sftp:// prefix, optional
+# :port suffix on the host, optional trailing slash/path on the host,
+# leading/trailing slashes on the root dir, surrounding whitespace.
+trim() {
+    local value="$1"
+    value="${value#"${value%%[![:space:]]*}"}"
+    value="${value%"${value##*[![:space:]]}"}"
+    printf '%s' "$value"
+}
+
+SFTP_HOST="$(trim "$SFTP_HOST")"
+SFTP_PORT="$(trim "$SFTP_PORT")"
+SFTP_ROOT_DIR="$(trim "$SFTP_ROOT_DIR")"
+SFTP_HOST="${SFTP_HOST#sftp://}"
+SFTP_HOST="${SFTP_HOST#ssh://}"
+# A path suffix on the host (host/some/dir) belongs to the root dir.
+case "$SFTP_HOST" in
+    */*)
+        host_path="${SFTP_HOST#*/}"
+        SFTP_HOST="${SFTP_HOST%%/*}"
+        if [ -n "$host_path" ]; then
+            SFTP_ROOT_DIR="${host_path}/${SFTP_ROOT_DIR}"
+        fi
+        ;;
+esac
+# A :port suffix on the host wins over SFTP_PORT (it is the more specific
+# of the two, and leaving both in place makes the URL malformed).
+case "$SFTP_HOST" in
+    *:*)
+        host_port="${SFTP_HOST##*:}"
+        case "$host_port" in
+            ''|*[!0-9]*) ;;
+            *)
+                SFTP_PORT="$host_port"
+                SFTP_HOST="${SFTP_HOST%:*}"
+                ;;
+        esac
+        ;;
+esac
+SFTP_ROOT_DIR="${SFTP_ROOT_DIR#/}"
+SFTP_ROOT_DIR="${SFTP_ROOT_DIR%/}"
+# Spaces are the one character likely to appear in a pasted path that a URL
+# cannot carry literally.
+SFTP_ROOT_DIR="${SFTP_ROOT_DIR// /%20}"
+
 REMOTE_URL="sftp://${SFTP_HOST}:${SFTP_PORT}/${SFTP_ROOT_DIR}/plugins/${JAR_NAME}"
+# Shape-only diagnostic (no secret values): if curl still rejects the URL,
+# this says what form the pieces were in after normalization.
+echo "deploy-jar: target host_len=${#SFTP_HOST} port=$SFTP_PORT root_len=${#SFTP_ROOT_DIR} root_depth=$(awk -F/ '{print NF}' <<<"$SFTP_ROOT_DIR")"
 
 # curl config passed on stdin so the password never appears in argv/ps.
 # Escape backslashes and double quotes for curl's config syntax.
