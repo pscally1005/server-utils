@@ -40,6 +40,15 @@ public final class ServerUtils extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        // Load every plugin class now, while the jar on disk is still the one this
+        // classloader opened. The deploy workflow hot-swaps the jar under the running
+        // server; without this, the first lazy load of a not-yet-loaded class after a
+        // swap can throw NoClassDefFoundError (see ClassPreloader). A reboot is still
+        // what actually loads new code.
+        final int preloaded = ClassPreloader.preloadFromJar(
+                getFile(), getClassLoader(), message -> getLogger().warning(message));
+        getLogger().info("Preloaded " + preloaded + " plugin classes");
+
         // Plugin startup logic
         registerCommand("bootstrap", new BootstrapCommandExecutor());
         registerCommand("paul", new PaulBootstrapCommandExecutor());

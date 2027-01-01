@@ -14,6 +14,12 @@
     <properties>
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Reproducible build: identical code must produce a byte-identical jar, so the
+             deploy script can hash-compare against the jar already on the server and skip
+             redundant uploads (e.g. the merge-to-main deploy right after a PR deploy).
+             Hot-swapping the jar under the running server corrupts lazy class loading;
+             see ClassPreloader. -->
+        <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
     </properties>
 
     <build>
